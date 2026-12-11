@@ -20,5 +20,6 @@ MAIN = {"text": "screen", "route": "docks", "width_cm": 310, "minutes": 30, "fro
 DEMOS = [(MAIN, "BAY-17"), ({**MAIN, "width_cm": 345}, None), ({**MAIN, "text": "pump", "route": "rural"}, "BAY-17"), ({**MAIN, "text": "pump"}, "BAY-25"),
          ({**MAIN, "before": 445}, None)]
 COMMANDS = {"book_maintenance": "复核当前报价与重叠约束并排入实时工位。",
-            "confirm_outage": "确认工位停用，移出与停用时段相交的派工。"}
-PUBLISHER_COMMANDS = {"confirm_outage"}
+            "confirm_outage": "确认工位停用，按挂牌锁定的举升架或本泊位移出相交的派工。",
+            "schedule_inspection": "在检验员批准的开检时点中选最早可行项，按实际停机时段保单或改派。"}
+PUBLISHER_COMMANDS = {"confirm_outage", "schedule_inspection"}

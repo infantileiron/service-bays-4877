@@ -1,4 +1,5 @@
-from .shifts import Request, first_gap, integer, interval, neighbors, shared_block
+from .shifts import (Request, blocks_bay, first_gap, integer, interval, neighbors,
+                     outage_tool, shared_block)
 
 
 def evaluate(query, records, policy, context):
@@ -6,7 +7,10 @@ def evaluate(query, records, policy, context):
         return {"items": [], "status": "need_vehicle_and_shift"}
     request = Request.parse(query, policy)
     bookings = [row for row in records if row.get("kind") == "job" and row.get("state") == "booked"]
-    outages = [row for row in records if row.get("kind") == "outage" and row.get("state") == "confirmed"]
+    bays = [row for row in records if row.get("kind") == "bay"]
+    # Backfill the locked hoist on outage records written before the tool field existed.
+    outages = [{**row, "tool": outage_tool(row, bays)}
+               for row in records if row.get("kind") == "outage" and row.get("state") == "confirmed"]
     result, quarantine = [], 0
     for bay in records:
         if bay.get("kind") != "bay" or bay.get("state") != "open":
@@ -20,7 +24,7 @@ def evaluate(query, records, policy, context):
             if width < request.width or request.skill not in skills:
                 continue
             hard = [interval(job, policy) for job in bookings if shared_block(job, bay, request.route)]
-            hard.extend(interval(row, policy) for row in outages if row.get("bay") == bay["id"])
+            hard.extend(interval(row, policy) for row in outages if blocks_bay(row, bay))
             upper = min(request.latest, until)
             start = first_gap(max(request.earliest, opening), upper, request.duration, hard)
             if start is None:

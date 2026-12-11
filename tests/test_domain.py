@@ -35,6 +35,20 @@ class ServiceBayTests(TestCase):
     def test_confirmed_outage_reassigns_affected_booked_job(self):
         update = apply("confirm_outage", OUTAGE, RECORDS, POLICY, ACTOR)
         self.assertEqual(update["response"]["reschedule"], ["JOB-810"])
+        rows = evaluate(MAIN, changed(update["changes"]), POLICY, ACTOR)
+        # BAY-17 and BAY-22 share hoist-a, so the hoist-level tag blocks both decks
+        # until the outage window ends at 600.
+        self.assertEqual(rows["status"], "no_safe_slot")
+        self.assertNotIn("BAY-17", {row["id"] for row in rows["items"]})
+        self.assertNotIn("BAY-22", {row["id"] for row in rows["items"]})
+        after = evaluate({**MAIN, "from": 600, "before": 660}, changed(update["changes"]), POLICY, ACTOR)["items"]
+        self.assertEqual(after[0]["id"], "BAY-22")
+        self.assertEqual(after[0]["start"], 600)
+
+    def test_bay_scoped_outage_leaves_shared_hoist_open(self):
+        payload = {**OUTAGE, "scope": "bay"}
+        update = apply("confirm_outage", payload, RECORDS, POLICY, ACTOR)
+        self.assertEqual(update["response"]["reschedule"], ["JOB-810"])
         rows = evaluate(MAIN, changed(update["changes"]), POLICY, ACTOR)["items"]
         self.assertEqual(rows[0]["id"], "BAY-22")
         self.assertEqual(rows[0]["start"], 440)
